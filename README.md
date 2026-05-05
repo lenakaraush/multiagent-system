@@ -2,6 +2,77 @@
 
 A multi-agent simulation in which several autonomous driver agents jointly deliver orders from a warehouse between cities of Ukraine. Agents coordinate through a shared information space — the Blackboard — work in parallel, plan routes independently, accumulate experience, and together reach a common goal.
 
+## System Architecture Diagram
+
+```mermaid
+%%{init: {'flowchart': {'nodeSpacing': 15, 'rankSpacing': 50, 'subGraphTitleMargin': {'top': 5, 'bottom': 5}}}}%%
+flowchart LR
+    MON["📊 Monitor<br/>━━━━━━━<br/>system snapshot<br/>every 5 seconds<br/>passive observer"]
+
+    OG["⚙️ OrderGenerator<br/>posts dynamic orders<br/>at t = 8s"]
+
+    BB[("📋 BLACKBOARD<br/>━━━━━━━━━━━<br/>Shared Information Space<br/>orders • frames • events<br/>proposals • goal counters")]
+
+    subgraph A1 ["🚗 Driver Agent: Oleksiy"]
+        direction LR
+        A1WM["🗺️ WorldModel<br/>local order map<br/>+ confidence"]
+        A1MEM["🧠 Memory<br/>conflict zones<br/>speed factor"]
+        A1RP["🛣️ RoutePlanner<br/>TSP nearest-<br/>neighbor"]
+        A1FR["📝 Frame<br/>ID • oBG • CON<br/>ACT • STA"]
+    end
+
+    subgraph A2 ["🚗 Driver Agent: Maria"]
+        direction LR
+        A2WM["🗺️ WorldModel"]
+        A2MEM["🧠 Memory"]
+        A2RP["🛣️ RoutePlanner"]
+        A2FR["📝 Frame"]
+    end
+
+    subgraph A3 ["🚗 Driver Agent: Ivan"]
+        direction LR
+        A3WM["🗺️ WorldModel"]
+        A3MEM["🧠 Memory"]
+        A3RP["🛣️ RoutePlanner"]
+        A3FR["📝 Frame"]
+    end
+
+    MON -.->|reads state| BB
+    OG -->|ORDER_ADDED| BB
+    BB <==>|"events • claim<br/>frames • propose/accept"| A1
+    BB <==>|"events • claim<br/>frames • propose/accept"| A2
+    BB <==>|"events • claim<br/>frames • propose/accept"| A3
+
+    style BB fill:#FFD93D,stroke:#B8860B,stroke-width:3px,color:#000
+    style OG fill:#FFA552,stroke:#C2410C,stroke-width:2px,color:#000
+    style MON fill:#86CFA0,stroke:#2F855A,stroke-width:3px,color:#000
+
+    style A1 fill:#DBEAFE,stroke:#1D4ED8,stroke-width:2px,color:#000
+    style A2 fill:#FCE7F3,stroke:#BE185D,stroke-width:2px,color:#000
+    style A3 fill:#E0E7FF,stroke:#4338CA,stroke-width:2px,color:#000
+
+    style A1WM fill:#A8DADC,stroke:#457B9D,color:#000
+    style A1MEM fill:#D4B8E8,stroke:#7B5BAA,color:#000
+    style A1RP fill:#B5EAD7,stroke:#4F9D69,color:#000
+    style A1FR fill:#FFB5C5,stroke:#C2185B,color:#000
+
+    style A2WM fill:#A8DADC,stroke:#457B9D,color:#000
+    style A2MEM fill:#D4B8E8,stroke:#7B5BAA,color:#000
+    style A2RP fill:#B5EAD7,stroke:#4F9D69,color:#000
+    style A2FR fill:#FFB5C5,stroke:#C2185B,color:#000
+
+    style A3WM fill:#A8DADC,stroke:#457B9D,color:#000
+    style A3MEM fill:#D4B8E8,stroke:#7B5BAA,color:#000
+    style A3RP fill:#B5EAD7,stroke:#4F9D69,color:#000
+    style A3FR fill:#FFB5C5,stroke:#C2185B,color:#000
+```
+
+**Legend:**
+- 🟢 **Monitor** — passive observer; reads the Blackboard state every 5 seconds, makes no decisions.
+- 🟠 **OrderGenerator** — adds new orders during runtime to test reactivity.
+- 🟡 **Blackboard** — the central shared space; the only channel through which agents exchange information.
+- 🔵 🟣 🟪 **Driver Agents** (Oleksiy, Maria, Ivan) — three parallel threads. Each agent has its own private copy of: WorldModel, Memory, RoutePlanner, and Frame.
+
 ## Requirements
 
 - **Python 3.10 or higher**
